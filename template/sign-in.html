@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do | Вход</title>
+    <link rel="stylesheet" href="../static/sign-in.css">
+</head>
+<body>
+    <form action="/sign-in" method="post">
+     <div class="main-content">
+        <div class="sign-in">
+            <h3>Задачник</h3>
+            <h1>Вход</h1>
+            <span>С возвращением! Войдите, чтобы увидеть свои задачи.</span>
+            <p>
+            <label for="email">Логин или почта</label><br>
+            <input type="email" name="email" id="email" placeholder="name@mail.ru" required>
+            </p>
+            <label for="password">Пароль</label><br>
+            <input type="password" name="password" id="password" placeholder="Введите пароль" required><br><br>
+            <button type="submit">Войти</button>
+            <p class="not-acc">Нет аккаунта? <a href="sign-up.html">Зарегистрироваться</a></p>
+
+        </div>
+     </div>
+    </form>
+</body>
+</html>

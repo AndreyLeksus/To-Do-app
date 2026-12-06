@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do | Регистрация</title>
+    <link rel="stylesheet" href="../static/sign-up.css">
+</head>
+<body>
+    <form action="/sign-up" method="post">
+        <div class="main-content">
+            <h3>Задачник</h3>
+            <h1>Регистрация</h1>
+            <span>Создайте аккаунт, чтобы у вас был свой список задач.</span>
+
+            <div class="field">
+                <label for="name">Имя</label>
+                <input type="text" name="name" id="name" placeholder="Как вас зовут?" required>
+            </div>
+
+            <div class="field">
+                <label for="email">Почта</label>
+                <input type="email" name="email" id="email" placeholder="name@mail.ru" required>
+            </div>
+
+            <div class="field">
+                <label for="password">Пароль</label>
+                <input type="password" name="password" id="password" placeholder="Придумайте пароль" required minlength="8">
+                <span class="pas">Не короче 8 символов</span>
+            </div>
+
+            <div class="field">
+                <label for="password2">Повторите пароль</label>
+                <input type="password" name="password2" id="password2" placeholder="Ещё раз пароль" required minlength="8">
+            </div>
+
+            <button type="submit">Создать аккаунт</button>
+            <p>Уже есть аккаунт? <a href="sign-in.html">Войти</a></p>
+        </div>
+    </form>
+</body>
+</html>
