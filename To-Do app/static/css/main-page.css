@@ -1,0 +1,221 @@
+body{
+    background-color: #f7f6f2;
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #1b1b1f;
+}
+aside{
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 220px;
+    height: 100vh;
+    padding: 20px 0;
+    box-sizing: border-box;
+    background-color: white;
+    display: flex;
+    flex-direction: column;
+}
+h2{
+    padding-left: 30px;
+    color: #4f43d8;
+}
+ul{
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+li a{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 30px;
+    color: #333;
+    text-decoration: none;
+}
+li a:not(.activ):hover{
+    background-color: #f0eefc;
+}
+li a.activ{
+    background-color: #4f43d8;
+    color: white;
+}
+.lists{
+    margin-top: 24px;
+}
+.lists p{
+    padding-left: 30px;
+    color: #6b6b76;
+    font-size: 14px;
+}
+.user{
+    margin-top: auto;
+    padding: 0 30px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.user img{
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+}
+.content{
+    margin-left: 220px;
+    padding: 40px;
+}
+.progress{
+    background-color: white;
+    border-radius: 7px;
+    width: 80%;
+    height: 50px;
+    margin: 10px 0 5px 0px;
+    padding-left: 20px;
+    padding-top: 15px;
+}
+.add{
+    margin-top: 35px;
+}
+.add2{
+    background-color: #4b3fd8;
+    color: white;
+    font-weight: bold;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    height: 40px;
+    padding: 0 24px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+.add2:hover{
+    background-color: #473ea8;
+}
+.tasks-type{
+    padding-top: 30px;
+    display: flex;
+    gap: 10px;
+}
+.tasks-type a.active{
+    background-color: #1b1b1f;
+    color: white;
+}
+.tasks-type a{
+    background: #f7f6f2;
+    color: #1b1b1f;
+    font-size: 15px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-decoration: none;
+}
+.tasks-type a:not(.active):hover{
+    color: #545471;
+}
+.tasks-type a:not(.active){
+    transition: 0.3s;
+}
+.task{
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 80%;
+    margin-top: 30px;
+    padding: 14px 20px;
+    box-sizing: border-box;
+    background-color: white;
+    border-radius: 7px;
+}
+.task input{
+    width: 22px;
+    height: 22px;
+    accent-color: #4b3fd8;
+    cursor: pointer;
+}
+.trash{
+    
+    background: none;
+    border: none;
+    color: #6b6b76;
+    cursor: pointer;
+    transition: 0.3s;
+}
+.trash:hover{
+    color: #b42318;
+}
+.utils-tasks-box button{
+    border: none;
+    background-color: white;
+    color: #6b6b76;
+}
+.star{
+    cursor: pointer;
+    transition: 0.3s;
+}
+.star:hover{
+    color: #dced5b;
+}
+.redact{
+    cursor: pointer;
+    transition: 0.3s;
+}
+.redact:hover{
+    color: #3b82f6;
+}
+
+.delete-form{
+    margin-left: auto;
+}
+
+/* чекбокс */
+.checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #c9c9d1;
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.checkbox:hover {
+  border-color: #52ff42;
+}
+
+/* галочка стоит */
+.checkbox:checked {
+  background: #52ff42;
+  border-color: #52ff42;
+}
+
+.checkbox:checked::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  top: 2px;
+  width: 6px;
+  height: 11px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* карточка и текст выполненной задачи */
+.task {
+  transition: opacity 0.2s;
+}
+
+.task.done {
+  opacity: 0.55;               /* карточка тускнеет */
+}
+
+.task.done .task-title {
+  text-decoration: line-through;
+  color: #8a8a96;              /* серый текст */
+}
+
+

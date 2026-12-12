@@ -1,0 +1,14 @@
+[
+    {
+    "ID": 1,
+    "Login": "test",
+    "Pass": "12345678",
+    "Email": "test@gmail.com"
+    },
+    {
+    "ID": 2,
+    "Login": "ArtemGey",
+    "Pass": "12345678",
+    "Email": "test@gmail.com"
+    }
+    ]
