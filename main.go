@@ -57,6 +57,8 @@ func main() {
 
 	tmplMain := template.Must(template.ParseFiles("template/main-page.html"))
 
+	tmplAllTask := template.Must(template.ParseFiles("template/all-task.html"))
+
 	api := e.Group("/api")
 
 	api.GET("/sign-up", func(c echo.Context) error {
@@ -74,6 +76,7 @@ func main() {
 		login := c.FormValue("name")
 		email := c.FormValue("email")
 		pass := c.FormValue("password")
+
 		conf := c.FormValue("password2")
 
 		if login == "" {
@@ -334,6 +337,73 @@ func main() {
 		return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
 	})
 
+	// ВСЕ ЗАДАЧИ
+	api.GET("/Alltasks", func(c echo.Context) error {
+		login := c.QueryParam("login")
+
+		id := GetUserID(login, Users)
+		individualTasks := GetOwnerTasks(Tasks, id)
+
+		return tmplAllTask.Execute(c.Response(), model.TaskPage{
+			Login: login,
+			Date:  todayText(),
+			Tasks: individualTasks,
+		})
+	})
+
+	api.POST("/Alltasks/:id/delete", func(c echo.Context) error {
+		login := c.FormValue("login")
+		userID := GetUserID(login, Users)
+		filter := c.FormValue("filter")
+
+		if filter == "" {
+			filter = "all"
+		}
+
+		id, err := strconv.Atoi(c.Param("id"))
+		if err != nil || userID == 0 {
+			return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
+		}
+
+		for i, v := range Tasks {
+			if v.ID == id && v.UserID == userID {
+				Tasks = append(Tasks[:i], Tasks[i+1:]...)
+				break
+			}
+		}
+
+		storage.SaveTasks("Tasks.json", Tasks)
+
+		return c.Redirect(http.StatusSeeOther, AlltasksURL(login))
+	})
+
+
+	api.POST("/Alltasks/:id/done", func(c echo.Context) error {
+		login := c.FormValue("login")
+		userID := GetUserID(login, Users)
+		filter := c.FormValue("filter")
+
+		if filter == "" {
+			filter = "all"
+		}
+
+		id, err := strconv.Atoi(c.Param("id"))
+		if err != nil || userID == 0 {
+			return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
+		}
+
+		for i, v := range Tasks {
+			if v.ID == id && v.UserID == userID {
+				Tasks[i].Done = c.FormValue("done") == "on"
+				break
+			}
+		}
+
+		storage.SaveTasks("Tasks.json", Tasks)
+
+		return c.Redirect(http.StatusSeeOther, AlltasksURL(login))
+	})
+
 	e.Start(":8080")
 
 }
@@ -355,8 +425,14 @@ func findUser(users []model.User, loginOrEmail string) *model.User {
 func tasksURL(login, filter string) string {
 	u := "/api/tasks?login=" + url.QueryEscape(login)
 	if filter != "" {
-		u += "&filter" + url.QueryEscape(filter)
+		u += "&filter=" + url.QueryEscape(filter)
 	}
+
+	return u
+}
+
+func AlltasksURL(login string) string {
+	u := "/api/Alltasks?login=" + url.QueryEscape(login)
 
 	return u
 }

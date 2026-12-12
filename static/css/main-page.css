@@ -33,8 +33,12 @@ li a{
     color: #333;
     text-decoration: none;
 }
-li a:hover{
+li a:not(.activ):hover{
     background-color: #f0eefc;
+}
+li a.activ{
+    background-color: #4f43d8;
+    color: white;
 }
 .lists{
     margin-top: 24px;
@@ -92,18 +96,24 @@ li a:hover{
     display: flex;
     gap: 10px;
 }
-.tasks-type button{
-    background: none;
-    border: none;
-    color: #6b6b76;
+.tasks-type a.active{
+    background-color: #1b1b1f;
+    color: white;
+}
+.tasks-type a{
+    background: #f7f6f2;
+    color: #1b1b1f;
     font-size: 15px;
     padding: 8px 14px;
     border-radius: 8px;
     cursor: pointer;
+    text-decoration: none;
 }
-.tasks-type button.active{
-    background-color: #1b1b1f;
-    color: white;
+.tasks-type a:not(.active):hover{
+    color: #545471;
+}
+.tasks-type a:not(.active){
+    transition: 0.3s;
 }
 .task{
     display: flex;
@@ -133,7 +143,25 @@ li a:hover{
 .trash:hover{
     color: #b42318;
 }
-
+.utils-tasks-box button{
+    border: none;
+    background-color: white;
+    color: #6b6b76;
+}
+.star{
+    cursor: pointer;
+    transition: 0.3s;
+}
+.star:hover{
+    color: #dced5b;
+}
+.redact{
+    cursor: pointer;
+    transition: 0.3s;
+}
+.redact:hover{
+    color: #3b82f6;
+}
 
 .delete-form{
     margin-left: auto;
@@ -155,20 +183,20 @@ li a:hover{
 }
 
 .checkbox:hover {
-  border-color: #4f46e5;
+  border-color: #52ff42;
 }
 
 /* галочка стоит */
 .checkbox:checked {
-  background: #4f46e5;
-  border-color: #4f46e5;
+  background: #52ff42;
+  border-color: #52ff42;
 }
 
 .checkbox:checked::after {
   content: "";
   position: absolute;
-  left: 7px;
-  top: 3px;
+  left: 30%;
+  top: 2px;
   width: 6px;
   height: 11px;
   border: solid #fff;

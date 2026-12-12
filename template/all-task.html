@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do | Все задачи</title>
+    <link rel="stylesheet" href="/css/all-task.css">
+</head>
+<body>
+    <div class="app">
+
+            <aside class="sidebar">
+                <h2>Задачник</h2>
+
+                <nav class="navigation">
+                    <ul>
+                        <li><a href="/api/tasks?login={{.Login}}&filter=all"><i data-lucide="calendar"></i>Сегодня</a></li>
+                        <li><a href="/api/Alltasks?login={{.Login}}" class="activ"><i data-lucide="logs"></i>Все задачи</a></li>
+                        <li><a href="#"><i data-lucide="star"></i>Важные</a></li>
+                        <li><a href="#"><i data-lucide="circle-check"></i>Выполненные</a></li>
+                </nav>
+
+                <div class="lists">
+                    <p>Списки</p>
+                    <ul>
+                        <li><a href="#">Учёба</a></li>
+                        <li><a href="#">Проект</a></li>
+                        <li><a href="#">Дом</a></li>
+                    </ul>
+                </div>
+                
+                <div class="user">
+                    <img src="../images/avatar.png" alt="Профиль">
+                    <span>{{.Login}}</span>
+                    <a href="/api/sign-in">выйти</a>
+                </div>
+                
+            </aside>
+
+            <main class="content">
+                <div class="date">
+                    <h1>Все Задачи</h1>
+                    <!-- <span>{{.Date}}</span> -->
+                </div>
+                <div class="progress"></div>
+
+                
+                <!-- <form class="form-AddTask" action="/api/tasks" method="post">
+                    <input type="hidden" name="login" value="{{$.Login}}">
+                    <input type="hidden" name="filter" value="{{$.Filter}}">
+                    <input type="text" name="title">
+                    <div class="add"><button class="add2">Добавить задачу</button></div>
+                </form> -->
+
+               
+                <!-- <div class="tasks-type">
+
+                    <form action="/api/tasks" method="get">
+                        <input type="hidden" name="login" value="{{$.Login}}">
+                        <input type="hidden" name="filter" value="{{$.Filter}}">
+                        <a href="/api/tasks?login={{.Login}}&filter=all">Все</a>
+                        <a href="/api/tasks?login={{.Login}}&filter=active">Активные</a>
+                        <a href="/api/tasks?login={{.Login}}&filter=done">Выполненные</a>
+                        
+                    </form>
+                </div> -->
+
+                {{range .Tasks}}
+                    <div class="task {{if .Done}}done{{end}}">
+                        <form action="/api/Alltasks/{{.ID}}/done" method="post">
+                            <input type="hidden" name="filter" value="{{$.Filter}}">
+                            <input type="hidden" name="login" value="{{$.Login}}">
+                            <input type="checkbox" name="done" id="" class="checkbox" {{if .Done}}checked{{end}}  onchange="this.form.submit()">
+                        </form>
+                    <span class="task-title">{{.Title}}</span>
+                    <form action="/api/Alltasks/{{.ID}}/delete" method="post" class="delete-form">
+                        <input type="hidden" name="filter" value="{{$.Filter}}">
+                        <input type="hidden" name="login" value="{{$.Login}}">
+                        <div class="utils-tasks-box">
+                            <button class="redact"><i data-lucide="square-pen"></i></button>
+                            <button class="star"><i data-lucide="star"></i></button>
+                            <button class="trash"><i data-lucide="trash"></i></button>
+                        </div>
+
+                        
+
+
+
+                        </form>
+                    </div>
+                    
+                {{end}}
+
+            </main>
+
+        </div>
+
+    </form>
+    <script src="https://unpkg.com/lucide@1.40.0"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
