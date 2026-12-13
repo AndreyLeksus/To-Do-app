@@ -59,6 +59,8 @@ func main() {
 
 	tmplAllTask := template.Must(template.ParseFiles("template/all-task.html"))
 
+	tmplImportant := template.Must(template.ParseFiles("template/important.html"))
+
 	api := e.Group("/api")
 
 	api.GET("/sign-up", func(c echo.Context) error {
@@ -337,6 +339,42 @@ func main() {
 		return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
 	})
 
+	
+	api.POST("/tasks/:id/star", func(c echo.Context) error {
+		login := c.FormValue("login")
+		userid := GetUserID(login, Users)
+		filter := c.FormValue("filter")
+
+		if filter == "" {
+			filter = "all"
+		}
+
+		id, err := strconv.Atoi(c.Param("id"))
+		if err != nil || userid == 0 {
+			return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
+		}
+
+		for i, v := range Tasks {
+
+			if Tasks[i].Important && id == v.ID && userid == v.UserID {
+				Tasks[i].Important = false
+				break
+			}
+
+			if id == v.ID && v.UserID == userid {
+				Tasks[i].Important = true
+				break
+			}
+
+		}
+
+		storage.SaveTasks("Tasks.json", Tasks)
+
+		return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
+
+	})
+
+
 	// ВСЕ ЗАДАЧИ
 	api.GET("/Alltasks", func(c echo.Context) error {
 		login := c.QueryParam("login")
@@ -377,7 +415,6 @@ func main() {
 		return c.Redirect(http.StatusSeeOther, AlltasksURL(login))
 	})
 
-
 	api.POST("/Alltasks/:id/done", func(c echo.Context) error {
 		login := c.FormValue("login")
 		userID := GetUserID(login, Users)
@@ -402,6 +439,144 @@ func main() {
 		storage.SaveTasks("Tasks.json", Tasks)
 
 		return c.Redirect(http.StatusSeeOther, AlltasksURL(login))
+	})
+
+		api.POST("/Alltasks/:id/star", func(c echo.Context) error {
+		login := c.FormValue("login")
+		userid := GetUserID(login, Users)
+		filter := c.FormValue("filter")
+
+		if filter == "" {
+			filter = "all"
+		}
+
+		id, err := strconv.Atoi(c.Param("id"))
+		if err != nil || userid == 0 {
+			return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
+		}
+
+		for i, v := range Tasks {
+
+			if Tasks[i].Important && id == v.ID && userid == v.UserID {
+				Tasks[i].Important = false
+				break
+			}
+
+			if id == v.ID && v.UserID == userid {
+				Tasks[i].Important = true
+				break
+			}
+
+		}
+
+		storage.SaveTasks("Tasks.json", Tasks)
+
+		return c.Redirect(http.StatusSeeOther, AlltasksURL(login))
+
+	})
+
+	// добавление в избранное
+
+	api.GET("/importantTasks", func(c echo.Context) error {
+		login := c.QueryParam("login")
+
+		id := GetUserID(login, Users)
+
+		individualTasks := GetOwnerTasks(Tasks, id)
+
+		importantTasks := GetImportantTasks(individualTasks)
+
+		return tmplImportant.Execute(c.Response(), model.TaskPage{
+			Login: login,
+			Tasks: importantTasks,
+		})
+
+	})
+
+	api.POST("/importantTasks/:id/done", func(c echo.Context) error {
+		login := c.FormValue("login")
+		userID := GetUserID(login, Users)
+		filter := c.FormValue("filter")
+
+		if filter == "" {
+			filter = "all"
+		}
+
+		id, err := strconv.Atoi(c.Param("id"))
+		if err != nil || userID == 0 {
+			return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
+		}
+
+		for i, v := range Tasks {
+			if v.ID == id && v.UserID == userID {
+				Tasks[i].Done = c.FormValue("done") == "on"
+				break
+			}
+		}
+
+		storage.SaveTasks("Tasks.json", Tasks)
+
+		return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
+	})
+
+	api.POST("/importantTasks/:id/delete", func(c echo.Context) error {
+		login := c.FormValue("login")
+		userID := GetUserID(login, Users)
+		filter := c.FormValue("filter")
+
+		if filter == "" {
+			filter = "all"
+		}
+
+		id, err := strconv.Atoi(c.Param("id"))
+		if err != nil || userID == 0 {
+			return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
+		}
+
+		for i, v := range Tasks {
+			if v.ID == id && v.UserID == userID {
+				Tasks = append(Tasks[:i], Tasks[i+1:]...)
+				break
+			}
+		}
+
+		storage.SaveTasks("Tasks.json", Tasks)
+
+		return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
+	})
+
+	api.POST("/importantTasks/:id/star", func(c echo.Context) error {
+		login := c.FormValue("login")
+		userid := GetUserID(login, Users)
+		filter := c.FormValue("filter")
+
+		if filter == "" {
+			filter = "all"
+		}
+
+		id, err := strconv.Atoi(c.Param("id"))
+		if err != nil || userid == 0 {
+			return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
+		}
+
+		for i, v := range Tasks {
+
+			if Tasks[i].Important && id == v.ID && userid == v.UserID {
+				Tasks[i].Important = false
+				break
+			}
+
+			if id == v.ID && v.UserID == userid {
+				Tasks[i].Important = true
+				break
+			}
+
+		}
+
+		storage.SaveTasks("Tasks.json", Tasks)
+
+		return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
+
 	})
 
 	e.Start(":8080")
@@ -434,6 +609,14 @@ func tasksURL(login, filter string) string {
 func AlltasksURL(login string) string {
 	u := "/api/Alltasks?login=" + url.QueryEscape(login)
 
+	return u
+}
+
+func importantTasksUrl(login, filter string) string {
+	u := "/api/importantTasks?login=" + url.QueryEscape(login)
+	if filter != "" {
+		u += "&filter=" + url.QueryEscape(filter)
+	}
 	return u
 }
 
@@ -491,6 +674,19 @@ func GetActiveTasks(Tasks []model.Task, filter string) []model.Task {
 		if filter == "done" && v.Done == true {
 			res = append(res, v)
 		}
+
 	}
 	return res
+}
+
+func GetImportantTasks(tasks []model.Task) []model.Task {
+	var importantTasks []model.Task
+
+	for _, v := range tasks {
+		if v.Important == true {
+			importantTasks = append(importantTasks, v)
+		}
+	}
+
+	return importantTasks
 }

@@ -148,6 +148,11 @@ li a.activ{
     background-color: white;
     color: #6b6b76;
 }
+
+.utils-tasks-box{
+    display: flex;
+    margin-left: auto;
+}
 .star{
     cursor: pointer;
     transition: 0.3s;
@@ -216,4 +221,10 @@ li a.activ{
 .task.done .task-title {
   text-decoration: line-through;
   color: #8a8a96;              /* серый текст */
+}
+
+
+.star.active svg {
+    fill: #f5b301;
+    stroke: #f5b301;
 }

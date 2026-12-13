@@ -16,7 +16,7 @@
                     <ul>
                         <li><a href="/api/tasks?login={{.Login}}&filter=all"><i data-lucide="calendar"></i>Сегодня</a></li>
                         <li><a href="/api/Alltasks?login={{.Login}}" class="activ"><i data-lucide="logs"></i>Все задачи</a></li>
-                        <li><a href="#"><i data-lucide="star"></i>Важные</a></li>
+                        <li><a href="/api/importantTasks?login={{.Login}}"><i data-lucide="star"></i>Важные</a></li>
                         <li><a href="#"><i data-lucide="circle-check"></i>Выполненные</a></li>
                 </nav>
 
@@ -73,20 +73,22 @@
                             <input type="checkbox" name="done" id="" class="checkbox" {{if .Done}}checked{{end}}  onchange="this.form.submit()">
                         </form>
                     <span class="task-title">{{.Title}}</span>
+                  <div class="utils-tasks-box">
+                            <form action="/api/Alltasks/{{.ID}}/star" method="post" class="important-form">
+                        <input type="hidden" name="filter" value="{{$.Filter}}">
+                        <input type="hidden" name="login" value="{{$.Login}}">
+                          <button type="submit" class="star"><i data-lucide="star"></i></button>
+                       </form>
                     <form action="/api/Alltasks/{{.ID}}/delete" method="post" class="delete-form">
                         <input type="hidden" name="filter" value="{{$.Filter}}">
                         <input type="hidden" name="login" value="{{$.Login}}">
-                        <div class="utils-tasks-box">
-                            <button class="redact"><i data-lucide="square-pen"></i></button>
-                            <button class="star"><i data-lucide="star"></i></button>
                             <button class="trash"><i data-lucide="trash"></i></button>
-                        </div>
+                        
+                        </form>
+               
+                       </div> 
 
                         
-
-
-
-                        </form>
                     </div>
                     
                 {{end}}

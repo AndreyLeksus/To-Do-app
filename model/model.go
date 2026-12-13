@@ -26,6 +26,8 @@ type Task struct {
 	UserID int
 	Title  string
 	Done   bool
+	Important bool
+	
 }
 
 type TaskPage struct {

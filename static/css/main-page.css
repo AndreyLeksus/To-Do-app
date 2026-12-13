@@ -148,6 +148,11 @@ li a.activ{
     background-color: white;
     color: #6b6b76;
 }
+
+.utils-tasks-box{
+    display: flex;
+    margin-left: auto;
+}
 .star{
     cursor: pointer;
     transition: 0.3s;
@@ -219,3 +224,115 @@ li a.activ{
 }
 
 
+.modal{
+    width: 100%;
+    max-width: 520px;
+    padding: 28px;
+    box-sizing: border-box;
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+.modal::backdrop{
+    background: rgba(27, 27, 31, 0.55);
+}
+.modal-head{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.modal h2{
+    margin: 0;
+    padding: 0;
+    color: #1b1b1f;
+}
+.close{
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    color: #6b6b76;
+    cursor: pointer;
+}
+.close:hover{
+    background-color: #f1efe9;
+}
+.modal label{
+    display: block;
+    margin-top: 16px;
+    font-weight: 500;
+}
+.modal input[type="text"],
+.modal input[type="date"],
+.modal input[type="time"],
+.modal textarea,
+.modal select{
+    display: block;
+    width: 100%;
+    height: 46px;
+    margin-top: 8px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border: 1px solid #cfccc2;
+    border-radius: 12px;
+    font-size: 16px;
+    font-family: inherit;
+}
+.modal textarea{
+    height: 84px;
+    padding: 12px 14px;
+    resize: vertical;
+}
+.modal-row{
+    display: flex;
+    gap: 12px;
+}
+.modal-row div{
+    flex: 1;
+}
+.modal .important{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.modal .important input{
+    width: 22px;
+    height: 22px;
+    accent-color: #4b3fd8;
+}
+.modal-buttons{
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+}
+.cancel{
+    height: 46px;
+    padding: 0 24px;
+    border: 1px solid #cfccc2;
+    border-radius: 12px;
+    background-color: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+.cancel:hover{
+    background-color: #c9c9d1;
+}
+.modal .add2{
+    height: 46px;
+    padding: 0 24px;
+    border-radius: 12px;
+}
+.logo {
+  display: flex;        /* ставит картинку и слово в ряд */
+  align-items: center;  /* выравнивает по высоте */
+  gap: 10px;            /* расстояние между ними */
+}
+
+.star.active svg {
+    fill: #f5b301;
+    stroke: #f5b301;
+}
