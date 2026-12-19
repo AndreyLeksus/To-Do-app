@@ -7,58 +7,45 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+	"to-doApp/database"
+	"to-doApp/database/repository"
 	"to-doApp/model"
-	"to-doApp/storage"
 
 	"github.com/labstack/echo/v4"
 )
 
 func main() {
 
-	err, nextID := storage.LoadNextID("NextID.json")
+	db, err := database.Connect()
 	if err != nil {
 		fmt.Println(err)
-	}
-	if nextID < 1 {
-		nextID = 1
-	}
-
-	var Users []model.User
-
-	err, Users = storage.LoadUsers("Users.json")
-	if err != nil {
-		fmt.Println(err)
-		fmt.Println("Загрузка пользователей не прошла!")
 		return
 	}
 
-	var Tasks []model.Task
+	defer db.Close()
 
-	err, Tasks = storage.LoadTasks("Tasks.json")
+	err = database.CreateUsersTable(db)
 	if err != nil {
 		fmt.Println(err)
-		fmt.Println("Загрузка задач не прошла!")
 		return
 	}
 
-	for _, t := range Tasks {
-		if t.ID >= nextID {
-			nextID = t.ID + 1
-		}
+	err = database.CreateTasksTable(db)
+	if err != nil {
+		fmt.Println(err)
+		return
 	}
 
 	e := echo.New()
 
 	e.Static("/css", "static/css")
+	e.Static("/js", "static/js")
+	e.Static("/images", "static/images")
 
 	tmplReg := template.Must(template.ParseFiles("template/pages/sign-up.html"))
-
 	tmplSign := template.Must(template.ParseFiles("template/pages/sign-in.html"))
-
 	tmplMain := template.Must(template.ParseFiles("template/main-page.html"))
-
 	tmplAllTask := template.Must(template.ParseFiles("template/all-task.html"))
-
 	tmplImportant := template.Must(template.ParseFiles("template/important.html"))
 
 	api := e.Group("/api")
@@ -72,18 +59,16 @@ func main() {
 		return c.Redirect(http.StatusSeeOther, "/api/sign-in")
 	})
 
-	// регистрация
-
+	// Регистрация
 	api.POST("/sign-up", func(c echo.Context) error {
 		login := c.FormValue("name")
 		email := c.FormValue("email")
 		pass := c.FormValue("password")
-
 		conf := c.FormValue("password2")
 
-		if login == "" {
-			c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+		c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
 
+		if login == "" {
 			return tmplReg.Execute(c.Response(), model.RegError{
 				Login:    login,
 				ErrLogin: "Поле логина не может быть пустым",
@@ -91,8 +76,6 @@ func main() {
 		}
 
 		if pass == "" {
-			c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
-
 			return tmplReg.Execute(c.Response(), model.RegError{
 				ErrPassword: "Поле пароля не может быть пустым",
 			})
@@ -100,24 +83,24 @@ func main() {
 
 		if conf == "" {
 			return tmplReg.Execute(c.Response(), model.RegError{
-				ErrPassword: "поле подтверждение пароля не может быть пустым",
+				ErrPassword: "Поле подтверждения пароля не может быть пустым",
 			})
 		}
 
-		for _, v := range Users {
-			if login == v.Login {
-				c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+		b, err := repository.UserExist(db, login)
+		if b {
+			return tmplReg.Execute(c.Response(), model.RegError{
+				Login:    login,
+				ErrLogin: "Аккаунт с таким логином уже существует!",
+			})
+		}
 
-				return tmplReg.Execute(c.Response(), model.RegError{
-					Login:    login,
-					ErrLogin: "Аккаунт с таким логином уже существует!",
-				})
-			}
+		if err != nil {
+			fmt.Println(err)
+			return c.Redirect(http.StatusSeeOther, "/api/sign-up")
 		}
 
 		if pass != conf {
-			c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
-
 			return tmplReg.Execute(c.Response(), model.RegError{
 				Login:       login,
 				ErrPassword: "Пароли не совпадают!",
@@ -125,20 +108,21 @@ func main() {
 		}
 
 		user := model.User{
-			ID:    len(Users) + 1,
 			Login: login,
 			Pass:  pass,
 			Email: email,
 		}
 
-		Users = append(Users, user)
-		storage.SaveUsers("Users.json", Users)
+		err = repository.WriteUser(db, user)
+		if err != nil {
+			fmt.Println(err)
+			return err
+		}
 
 		return c.Redirect(http.StatusSeeOther, "/api/sign-in")
 	})
 
-	// ВХОД
-
+	// Вход
 	api.GET("/sign-in", func(c echo.Context) error {
 		c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
 		return tmplSign.Execute(c.Response(), model.SignError{})
@@ -147,31 +131,46 @@ func main() {
 	api.POST("/sign-in", func(c echo.Context) error {
 		loginOrEmail := c.FormValue("emailOrLogin")
 		pass := c.FormValue("password")
+		var id int
 
-		found := findUser(Users, loginOrEmail)
+		b, err := repository.UserExist(db, loginOrEmail)
+		if err != nil {
+			fmt.Println(err)
+		}
 
-		if found == nil {
-			c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+		id, err = repository.GetUserID(db, loginOrEmail)
+		if err != nil {
+			fmt.Println(err)
+		}
 
+		c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+
+		if !b {
 			return tmplSign.Execute(c.Response(), model.SignError{
 				Login:    loginOrEmail,
 				ErrLogin: "Аккаунт с таким логином или почтой не найден!",
 			})
 		}
 
-		if found.Pass != pass {
-			c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
+		if b {
 
-			return tmplSign.Execute(c.Response(), model.SignError{
-				Login:       loginOrEmail,
-				ErrPassword: "Неверный пароль!",
-			})
+			user, err := repository.FindUser(db, id)
+			if err != nil {
+				fmt.Println(err)
+			}
+
+			if user.Pass != pass {
+				return tmplSign.Execute(c.Response(), model.SignError{
+					Login:       loginOrEmail,
+					ErrPassword: "Неверный пароль!",
+				})
+			}
 		}
 
-		return c.Redirect(http.StatusSeeOther, tasksURL(found.Login, ""))
+		return c.Redirect(http.StatusSeeOther, tasksURL(loginOrEmail, "all"))
 	})
 
-	// Список задач
+	// Вкладка 1: Сегодня
 	api.GET("/tasks", func(c echo.Context) error {
 		login := c.QueryParam("login")
 		filter := c.QueryParam("filter")
@@ -183,55 +182,35 @@ func main() {
 		if login == "" {
 			return c.Redirect(http.StatusSeeOther, "/api/sign-in")
 		}
-		found := findUser(Users, login)
-		if found == nil {
+		id, _ := repository.GetUserID(db, login)
+
+		b, err := repository.UserExist(db, login)
+		if err != nil {
+			return err
+		}
+		if !b {
 			return c.Redirect(http.StatusSeeOther, "/api/sign-in")
 		}
 
-		individualTasks := GetOwnerTasks(Tasks, found.ID)
-
-		if filter == "all" {
-			return tmplMain.Execute(c.Response(), model.TaskPage{
-				Tasks:  individualTasks,
-				Count:  len(individualTasks),
-				Login:  login,
-				Date:   todayText(),
-				Filter: filter,
-			})
+		individualTasks, err := repository.GetUserTasks(db, id)
+		if err != nil {
+			return err
 		}
-
-		if filter == "active" {
+		if filter == "active" || filter == "done" {
 			individualTasks = GetActiveTasks(individualTasks, filter)
-
-			return tmplMain.Execute(c.Response(), model.TaskPage{
-				Tasks:  individualTasks,
-				Count:  len(individualTasks),
-				Login:  login,
-				Date:   todayText(),
-				Filter: filter,
-			})
 		}
-
-		if filter == "done" {
-			individualTasks = GetActiveTasks(individualTasks, filter)
-
-			return tmplMain.Execute(c.Response(), model.TaskPage{
-				Tasks:  individualTasks,
-				Count:  len(individualTasks),
-				Login:  login,
-				Date:   todayText(),
-				Filter: filter,
-			})
-		}
+		
+		precent := getProgress(individualTasks)
 
 		c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
-
 		return tmplMain.Execute(c.Response(), model.TaskPage{
 			Tasks:  individualTasks,
 			Count:  len(individualTasks),
 			Login:  login,
 			Date:   todayText(),
 			Filter: filter,
+			Progress: precent,
+			
 		})
 	})
 
@@ -240,22 +219,31 @@ func main() {
 		login := c.FormValue("login")
 		title := c.FormValue("title")
 		filter := c.FormValue("filter")
+		important := c.FormValue("important") == "on"
+		category := c.FormValue("list")
+		date := c.FormValue("date")
+		desc := c.FormValue("description")
 
 		if filter == "" {
 			filter = "all"
 		}
 
-		userID := GetUserID(login, Users)
+		userID, _ := repository.GetUserID(db, login)
+		individualTasks, err := repository.GetUserTasks(db, userID)
+		if err != nil {
+			fmt.Println(err)
+		}
 
-		individualTasks := GetOwnerTasks(Tasks, userID)
+		c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
 
 		if title == "" {
 			return tmplMain.Execute(c.Response(), model.TaskPage{
 				Tasks:        individualTasks,
 				Count:        len(individualTasks),
-				ErrApendTask: "Название Задачи не может быть пустым",
+				ErrApendTask: "Название задачи не может быть пустым",
 				Login:        login,
 				Date:         todayText(),
+				Filter:       filter,
 			})
 		}
 
@@ -266,30 +254,59 @@ func main() {
 			})
 		}
 
-		Tasks = append(Tasks, model.Task{
-			ID:     nextID,
-			UserID: userID,
-			Title:  title,
-		})
+		Tasks := model.Task{
 
-		nextID++
-
-		storage.SaveTasks("Tasks.json", Tasks)
-
-		if err := storage.SaveNextID("NextID.json", nextID); err != nil {
-			fmt.Println(err)
+			UserID:      userID,
+			Title:       title,
+			Important:   important,
+			Category:    category,
+			Date:        date,
+			Description: desc,
 		}
+
+		repository.AddTask(db, userID, Tasks)
 
 		return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
 	})
 
-	// Удаление
+	// Редактирование задачи
+	api.POST("/tasks/:id/edit", func(c echo.Context) error {
+		login := c.FormValue("login")
+		title := c.FormValue("title")
+		desc := c.FormValue("description")
+		category := c.FormValue("list")
+		date := c.FormValue("date")
+		important := c.FormValue("important") == "on"
 
+		userID, err := repository.GetUserID(db, login)
+
+		id, err := strconv.Atoi(c.Param("id"))
+		if err == nil && userID != 0 && title != "" {
+
+			newtask := model.Task{
+				Title:       title,
+				Description: desc,
+				Category:    category,
+				Date:        date,
+				Important:   important,
+			}
+
+			repository.UpdTasks(db, id, userID, newtask)
+
+		}
+
+		referer := c.Request().Referer()
+		if referer != "" {
+			return c.Redirect(http.StatusSeeOther, referer)
+		}
+		return c.Redirect(http.StatusSeeOther, tasksURL(login, "all"))
+	})
+
+	// Удаление (Сегодня)
 	api.POST("/tasks/:id/delete", func(c echo.Context) error {
 		login := c.FormValue("login")
-		userID := GetUserID(login, Users)
+		userID, _ := repository.GetUserID(db, login)
 		filter := c.FormValue("filter")
-
 		if filter == "" {
 			filter = "all"
 		}
@@ -299,25 +316,19 @@ func main() {
 			return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
 		}
 
-		for i, v := range Tasks {
-			if v.ID == id && v.UserID == userID {
-				Tasks = append(Tasks[:i], Tasks[i+1:]...)
-				break
-			}
+		err = repository.DeleteTask(db, id, userID)
+		if err != nil {
+			return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
 		}
-
-		storage.SaveTasks("Tasks.json", Tasks)
 
 		return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
 	})
 
-	// Отметка «выполнено»
-
+	// Выполнено (Сегодня)
 	api.POST("/tasks/:id/done", func(c echo.Context) error {
 		login := c.FormValue("login")
-		userID := GetUserID(login, Users)
+		userID, _ := repository.GetUserID(db, login)
 		filter := c.FormValue("filter")
-
 		if filter == "" {
 			filter = "all"
 		}
@@ -327,61 +338,57 @@ func main() {
 			return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
 		}
 
-		for i, v := range Tasks {
-			if v.ID == id && v.UserID == userID {
-				Tasks[i].Done = c.FormValue("done") == "on"
-				break
-			}
+		err = repository.GetDone(db, id, userID)
+		if err != nil {
+			return err
 		}
-
-		storage.SaveTasks("Tasks.json", Tasks)
 
 		return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
 	})
 
-	
+	// Важное (Сегодня)
 	api.POST("/tasks/:id/star", func(c echo.Context) error {
 		login := c.FormValue("login")
-		userid := GetUserID(login, Users)
+		userid, _ := repository.GetUserID(db, login)
 		filter := c.FormValue("filter")
-
 		if filter == "" {
 			filter = "all"
 		}
 
 		id, err := strconv.Atoi(c.Param("id"))
 		if err != nil || userid == 0 {
-			return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
+			return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
 		}
 
-		for i, v := range Tasks {
-
-			if Tasks[i].Important && id == v.ID && userid == v.UserID {
-				Tasks[i].Important = false
-				break
-			}
-
-			if id == v.ID && v.UserID == userid {
-				Tasks[i].Important = true
-				break
-			}
-
-		}
-
-		storage.SaveTasks("Tasks.json", Tasks)
+		repository.GetImportant(db, id, userid)
 
 		return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
-
 	})
 
-
-	// ВСЕ ЗАДАЧИ
+	// Вкладка 2: Все задачи
 	api.GET("/Alltasks", func(c echo.Context) error {
 		login := c.QueryParam("login")
 
-		id := GetUserID(login, Users)
-		individualTasks := GetOwnerTasks(Tasks, id)
+		if login == "" {
+			return c.Redirect(http.StatusSeeOther, "/api/sign-in")
+		}
 
+		Userid, _ := repository.GetUserID(db, login)
+		b, err := repository.UserExist(db, login)
+		if err != nil {
+			return c.Redirect(http.StatusSeeOther, "/api/sign-in")
+		}
+
+		if !b {
+			return c.Redirect(http.StatusSeeOther, "/api/sign-in")
+		}
+
+		individualTasks, err := repository.GetUserTasks(db, Userid)
+		if err != nil {
+			return err
+		}
+
+		c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
 		return tmplAllTask.Execute(c.Response(), model.TaskPage{
 			Login: login,
 			Date:  todayText(),
@@ -391,113 +398,81 @@ func main() {
 
 	api.POST("/Alltasks/:id/delete", func(c echo.Context) error {
 		login := c.FormValue("login")
-		userID := GetUserID(login, Users)
-		filter := c.FormValue("filter")
-
-		if filter == "" {
-			filter = "all"
-		}
+		userID, _ := repository.GetUserID(db, login)
 
 		id, err := strconv.Atoi(c.Param("id"))
 		if err != nil || userID == 0 {
-			return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
+			return c.Redirect(http.StatusSeeOther, AlltasksURL(login))
 		}
 
-		for i, v := range Tasks {
-			if v.ID == id && v.UserID == userID {
-				Tasks = append(Tasks[:i], Tasks[i+1:]...)
-				break
-			}
-		}
-
-		storage.SaveTasks("Tasks.json", Tasks)
-
+		repository.DeleteTask(db, id, userID)
 		return c.Redirect(http.StatusSeeOther, AlltasksURL(login))
 	})
 
 	api.POST("/Alltasks/:id/done", func(c echo.Context) error {
 		login := c.FormValue("login")
-		userID := GetUserID(login, Users)
-		filter := c.FormValue("filter")
-
-		if filter == "" {
-			filter = "all"
-		}
+		userID, _ := repository.GetUserID(db, login)
 
 		id, err := strconv.Atoi(c.Param("id"))
 		if err != nil || userID == 0 {
-			return c.Redirect(http.StatusSeeOther, tasksURL(login, filter))
+			return c.Redirect(http.StatusSeeOther, AlltasksURL(login))
 		}
 
-		for i, v := range Tasks {
-			if v.ID == id && v.UserID == userID {
-				Tasks[i].Done = c.FormValue("done") == "on"
-				break
-			}
-		}
-
-		storage.SaveTasks("Tasks.json", Tasks)
+		repository.GetDone(db, id, userID)
 
 		return c.Redirect(http.StatusSeeOther, AlltasksURL(login))
 	})
 
-		api.POST("/Alltasks/:id/star", func(c echo.Context) error {
+	api.POST("/Alltasks/:id/star", func(c echo.Context) error {
 		login := c.FormValue("login")
-		userid := GetUserID(login, Users)
-		filter := c.FormValue("filter")
-
-		if filter == "" {
-			filter = "all"
-		}
+		userid, _ := repository.GetUserID(db, login)
 
 		id, err := strconv.Atoi(c.Param("id"))
 		if err != nil || userid == 0 {
-			return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
+			return c.Redirect(http.StatusSeeOther, AlltasksURL(login))
 		}
 
-		for i, v := range Tasks {
-
-			if Tasks[i].Important && id == v.ID && userid == v.UserID {
-				Tasks[i].Important = false
-				break
-			}
-
-			if id == v.ID && v.UserID == userid {
-				Tasks[i].Important = true
-				break
-			}
-
-		}
-
-		storage.SaveTasks("Tasks.json", Tasks)
+		repository.GetImportant(db, id, userid)
 
 		return c.Redirect(http.StatusSeeOther, AlltasksURL(login))
-
 	})
 
-	// добавление в избранное
-
+	// Вкладка 3: Важные
 	api.GET("/importantTasks", func(c echo.Context) error {
 		login := c.QueryParam("login")
+		if login == "" {
+			return c.Redirect(http.StatusSeeOther, "/api/sign-in")
+		}
 
-		id := GetUserID(login, Users)
+		b, err := repository.UserExist(db, login)
+		if err != nil {
+			return c.Redirect(http.StatusSeeOther, "/api/sign-in")
 
-		individualTasks := GetOwnerTasks(Tasks, id)
+		}
 
-		importantTasks := GetImportantTasks(individualTasks)
+		if !b {
+			return c.Redirect(http.StatusSeeOther, "/api/sign-in")
+		}
 
+		userId, _ := repository.GetUserID(db, login)
+
+		importantTasks, err := repository.GetImportantTasks(db, userId)
+		if err != nil {
+			return c.Redirect(http.StatusSeeOther, "/api/sign-in")
+		}
+
+		c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
 		return tmplImportant.Execute(c.Response(), model.TaskPage{
 			Login: login,
+			Date:  todayText(),
 			Tasks: importantTasks,
 		})
-
 	})
 
 	api.POST("/importantTasks/:id/done", func(c echo.Context) error {
 		login := c.FormValue("login")
-		userID := GetUserID(login, Users)
+		userID, _ := repository.GetUserID(db, login)
 		filter := c.FormValue("filter")
-
 		if filter == "" {
 			filter = "all"
 		}
@@ -507,23 +482,18 @@ func main() {
 			return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
 		}
 
-		for i, v := range Tasks {
-			if v.ID == id && v.UserID == userID {
-				Tasks[i].Done = c.FormValue("done") == "on"
-				break
-			}
+		err = repository.GetDone(db, id, userID)
+		if err != nil {
+			fmt.Println("flag1", err)
 		}
-
-		storage.SaveTasks("Tasks.json", Tasks)
 
 		return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
 	})
 
 	api.POST("/importantTasks/:id/delete", func(c echo.Context) error {
 		login := c.FormValue("login")
-		userID := GetUserID(login, Users)
+		userID, _ := repository.GetUserID(db, login)
 		filter := c.FormValue("filter")
-
 		if filter == "" {
 			filter = "all"
 		}
@@ -533,23 +503,15 @@ func main() {
 			return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
 		}
 
-		for i, v := range Tasks {
-			if v.ID == id && v.UserID == userID {
-				Tasks = append(Tasks[:i], Tasks[i+1:]...)
-				break
-			}
-		}
-
-		storage.SaveTasks("Tasks.json", Tasks)
+		repository.DeleteTask(db, id, userID)
 
 		return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
 	})
 
 	api.POST("/importantTasks/:id/star", func(c echo.Context) error {
 		login := c.FormValue("login")
-		userid := GetUserID(login, Users)
+		userid, _ := repository.GetUserID(db, login)
 		filter := c.FormValue("filter")
-
 		if filter == "" {
 			filter = "all"
 		}
@@ -559,42 +521,12 @@ func main() {
 			return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
 		}
 
-		for i, v := range Tasks {
-
-			if Tasks[i].Important && id == v.ID && userid == v.UserID {
-				Tasks[i].Important = false
-				break
-			}
-
-			if id == v.ID && v.UserID == userid {
-				Tasks[i].Important = true
-				break
-			}
-
-		}
-
-		storage.SaveTasks("Tasks.json", Tasks)
+		repository.GetImportant(db, id, userid)
 
 		return c.Redirect(http.StatusSeeOther, importantTasksUrl(login, filter))
-
 	})
 
 	e.Start(":8080")
-
-}
-
-func findUser(users []model.User, loginOrEmail string) *model.User {
-	if loginOrEmail == "" {
-		return nil
-	}
-
-	for i, v := range users {
-		if loginOrEmail == v.Login || loginOrEmail == v.Email {
-			return &users[i]
-		}
-	}
-
-	return nil
 }
 
 func tasksURL(login, filter string) string {
@@ -602,14 +534,11 @@ func tasksURL(login, filter string) string {
 	if filter != "" {
 		u += "&filter=" + url.QueryEscape(filter)
 	}
-
 	return u
 }
 
 func AlltasksURL(login string) string {
-	u := "/api/Alltasks?login=" + url.QueryEscape(login)
-
-	return u
+	return "/api/Alltasks?login=" + url.QueryEscape(login)
 }
 
 func importantTasksUrl(login, filter string) string {
@@ -618,28 +547,6 @@ func importantTasksUrl(login, filter string) string {
 		u += "&filter=" + url.QueryEscape(filter)
 	}
 	return u
-}
-
-func GetUserID(userLogin string, users []model.User) int {
-	for _, v := range users {
-		if userLogin == v.Login {
-			return v.ID
-		}
-	}
-
-	return 0
-}
-
-func GetOwnerTasks(tasks []model.Task, userID int) []model.Task {
-	var IndividTasks []model.Task
-
-	for _, v := range tasks {
-		if userID == v.UserID {
-			IndividTasks = append(IndividTasks, v)
-		}
-	}
-
-	return IndividTasks
 }
 
 var weekdays = [...]string{
@@ -659,34 +566,39 @@ func todayText() string {
 }
 
 func GetActiveTasks(Tasks []model.Task, filter string) []model.Task {
-
 	if filter != "active" && filter != "done" {
 		return Tasks
 	}
-
 	var res []model.Task
-
 	for _, v := range Tasks {
-		if filter == "active" && v.Done == false {
+		if filter == "active" && !v.Done {
 			res = append(res, v)
 		}
-
-		if filter == "done" && v.Done == true {
+		if filter == "done" && v.Done {
 			res = append(res, v)
 		}
-
 	}
 	return res
 }
 
-func GetImportantTasks(tasks []model.Task) []model.Task {
-	var importantTasks []model.Task
+func getProgress(tasks []model.Task) int {
+	if len(tasks) == 0 {
+		return 0
 
-	for _, v := range tasks {
-		if v.Important == true {
-			importantTasks = append(importantTasks, v)
-		}
 	}
 
-	return importantTasks
+	var doneTasks int
+
+	var res int
+
+	for _, v := range tasks {
+		if v.Done {
+			doneTasks++
+		}
+
+	}
+
+	res = (100 * doneTasks) / len(tasks)
+
+	return res
 }

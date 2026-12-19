@@ -72,3 +72,13 @@ a:hover{
 a{
     transition: 0.3s;
 }
+.error-message{
+    color: red;
+    font-size: 14px;
+    margin: 8px 0;
+    /* display: none; */
+}
+.input-error{
+    border: 2px solid red;
+    outline: none;
+}

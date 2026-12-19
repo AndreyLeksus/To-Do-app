@@ -22,12 +22,14 @@ type User struct {
 }
 
 type Task struct {
-	ID     int
-	UserID int
-	Title  string
-	Done   bool
-	Important bool
-	
+	ID          int
+	UserID      int
+	Title       string
+	Done        bool
+	Important   bool
+	Category    string
+	Date        string
+	Description string
 }
 
 type TaskPage struct {
@@ -40,4 +42,5 @@ type TaskPage struct {
 	Date         string
 	Filter       string
 	ActiveTasks  []Task
+	Progress     int
 }

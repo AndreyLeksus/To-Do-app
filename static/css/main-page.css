@@ -1,7 +1,10 @@
+*{
+    font-family: Arial, Helvetica, sans-serif;
+}
 body{
     background-color: #f7f6f2;
     margin: 0;
-    font-family: Arial, Helvetica, sans-serif;
+    /* font-family: Arial, Helvetica, sans-serif; */
     color: #1b1b1f;
 }
 aside{
@@ -326,13 +329,191 @@ li a.activ{
     padding: 0 24px;
     border-radius: 12px;
 }
-.logo {
-  display: flex;        /* ставит картинку и слово в ряд */
-  align-items: center;  /* выравнивает по высоте */
-  gap: 10px;            /* расстояние между ними */
+
+.utils-tasks-box{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex-shrink: 0;   /* новая строчка */
+}
+.utils-tasks-box form{
+    margin: 0;
+}
+.star.active svg{
+    fill: #dced5b;
+    stroke: #dced5b;
+}
+.task-title{
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.burger{
+    display: none;
+    font-size: 28px;
+    border: none;
+    color: #4B3FD8;
+    background-color: #F7F6F2;
+    font-weight: bold;
+    padding: 0;
+}
+.overlay{
+    display: none;
+}
+.btn-mobile{
+    display: none;
+}
+.star {
+  position: relative;
+  overflow: visible;
 }
 
+.star svg {
+  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), fill 0.2s, stroke 0.2s;
+}
+
+/* Цвет отмеченных звёзд (без анимации при загрузке страницы) */
 .star.active svg {
-    fill: #f5b301;
-    stroke: #f5b301;
+  fill: #facc15;
+  stroke: #facc15;
+}
+
+/* Анимация подскока — сработает только на нажатой звезде */
+.star.animate svg {
+  animation: star-pop 0.4s ease;
+}
+
+@keyframes star-pop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.4) rotate(-12deg); }
+  70%  { transform: scale(0.9) rotate(6deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* Точки конфетти */
+.star-confetti {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  animation: confetti-fly 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes confetti-fly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2);
+  }
+}
+.task.removing {
+  opacity: 0;
+  transform: translateX(24px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+@media (max-width: 768px){
+    .sidebar{
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100%;
+        transform: translateX(-100%);
+        transition: 0.3s;
+        z-index: 100;
+    }
+    .burger{
+        display: block;
+    }
+    .content{
+        margin-left: 0;
+        padding: 20px;
+    }
+    .sidebar.open{
+        transform: translateX(0);
+    }
+    .task,.progress{
+        width: 93%;
+    }
+    .overlay{
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.4);
+        z-index: 50;
+    }
+    .overlay.open{
+        display: block;
+    }
+    .task{
+        width: 100%;
+        padding: 12px;
+        gap: 10px;
+        margin-top: 14px;
+    }
+    .task-title{
+        font-size: 14px;
+        line-height: 1.3;
+        overflow-wrap: break-word;
+        word-break: normal;
+    }
+    .utils-tasks-box{
+        padding: 4px;
+    }
+    .utils-tasks-box svg{
+        width: 18px;
+        height: 18px;
+    }
+
+    .btn-mobile {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        position: fixed;
+        right: 7px;
+        bottom: 55px;
+        z-index: 40;
+
+        width: 56px;
+        height: 56px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background-color: #4b3fd8;
+        color: white;
+        font-size: 28px;
+        font-weight: bold;
+        box-shadow: 0 6px 16px rgba(75, 63, 216, 0.35);
+        cursor: pointer;
+        transition: transform 0.2s, background-color 0.2s;
+    }
+
+    .btn-mobile:active {
+        transform: scale(0.94);
+    }
+
+
+    .btn-mobile:hover{
+        background-color: #473ea8;
+    }
+
+    .add .add2{
+        display: none;
+    }
+    .add{
+        margin: 0;
+    }
+    .tasks-type{
+        padding-top: 14px;
+    }
+
 }

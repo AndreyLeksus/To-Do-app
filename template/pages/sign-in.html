@@ -8,9 +8,8 @@
         <link rel="stylesheet" href="/css/sign-in.css">
 </head>
 <body>
->
 
-        <form action="/api/sign-in" method="post">
+        <form action="/api/sign-in" method="post" id="sign-in-form">
             <div class="main-content">
                 <div class="sign-in">
                     <h3>Задачник</h3>
@@ -24,6 +23,8 @@
                             name="emailOrLogin"
                             id="email"
                             placeholder="name@mail.ru"
+                            value="{{.Login}}"
+                            class="{{if or .ErrLogin .ErrPassword}}input-error{{end}}"
                             required
                         >
                     </p>
@@ -34,20 +35,37 @@
                         name="password"
                         id="password"
                         placeholder="Введите пароль"
+                        class="{{if or .ErrLogin .ErrPassword}}input-error{{end}}"
                         required
                     ><br><br>
+                    {{if or .ErrLogin .ErrPassword}}
+                    <p id="error-message" class="error-message">Неверный логин или пароль</p>
+                    {{end}}
 
                     <button type="submit">Войти</button>
 
                     <p class="not-acc">
                         Нет аккаунта?
                         <a href="/api/sign-up">Зарегистрироваться</a>
-                            
-                        </a>
                     </p>
                 </div>
             </div>
         </form>
+        <script>
+  const errorMessage = document.getElementById('error-message');
+  const emailInput = document.getElementById('email');
+  const passwordInput = document.getElementById('password');
+
+  function hideError() {
+    if (errorMessage) errorMessage.style.display = 'none';
+    emailInput.classList.remove('input-error');
+    passwordInput.classList.remove('input-error');
+  }
+
+  emailInput.addEventListener('input', hideError);
+  passwordInput.addEventListener('input', hideError);
+</script>
+    
             
     </body>
 </html>

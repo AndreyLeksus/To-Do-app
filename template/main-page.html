@@ -7,173 +7,138 @@
     <link rel="stylesheet" href="/css/main-page.css">
 </head>
 <body>
-    
-        <div class="app">
+    <div class="app">
+        <div class="overlay" id="overlay"></div>
+        <aside class="sidebar">
+            <h2>Задачник</h2>
 
-            <aside class="sidebar">
-                <h2>Задачник</h2>
+            <nav class="navigation">
+                <ul>
+                    <li><a href="/api/tasks?login={{.Login}}&filter=all" class="activ"><i data-lucide="calendar"></i>Сегодня</a></li>
+                    <li><a href="/api/Alltasks?login={{.Login}}"><i data-lucide="logs"></i>Все задачи</a></li>
+                    <li><a href="/api/importantTasks?login={{.Login}}"><i data-lucide="star"></i>Важные</a></li>
+                </ul>
+            </nav>
 
-                <nav class="navigation">
-                    <ul>
-                        <li><a href="/api/tasks?login={{.Login}}&filter=all" class="activ"><i data-lucide="calendar"></i>Сегодня</a></li>
-                        <li><a href="/api/Alltasks?login={{.Login}}"><i data-lucide="logs"></i>Все задачи</a></li>
-                        <li><a href="/api/importantTasks?login={{.Login}}"><i data-lucide="star"></i>Важные</a></li>
-                        <li><a href="#"><i data-lucide="circle-check"></i>Выполненные</a></li>
-                    </ul>
-                </nav>
+            <div class="lists">
+                <p>Списки</p>
+                <ul>
+                    <li><a href="#">Учёба</a></li>
+                    <li><a href="#">Проект</a></li>
+                    <li><a href="#">Дом</a></li>
+                </ul>
+            </div>
 
-                <div class="lists">
-                    <p>Списки</p>
-                    <ul>
-                        <li><a href="#">Учёба</a></li>
-                        <li><a href="#">Проект</a></li>
-                        <li><a href="#">Дом</a></li>
-                    </ul>
-                </div>
-                
-                <div class="user">
-                    <img src="../images/avatar.png" alt="Профиль">
-                    <span>{{.Login}}</span>
-                    <a href="/api/sign-in">выйти</a>
-                </div>
-                
-            </aside>
+            <div class="user">
+                <img src="/images/avatar.png" alt="Профиль">
+                <span>{{.Login}}</span>
+                <a href="/api/sign-in">выйти</a>
+            </div>
+        </aside>
 
-            <main class="content">
-                <div class="date">
-                    <h1>Сегодня</h1>
-                    <span>{{.Date}}</span>
-                </div>
-                <div class="progress"></div>
+        <main class="content">
+            <button type="button" class="burger" id="burger">Задачник</button>
+            <div class="date">
+                <h1>Сегодня</h1>
+                <span>{{.Date}}</span>
+            </div>
+            <div class="progress"></div>
 
-                
-                 <div class="add">
-                     <button type="button" class="add2" id="open-modal">Добавить задачу</button>
-                 </div>
+            <div class="add">
+                <button type="button" class="btn-mobile">+</button>
+                <button type="button" class="add2" id="open-modal">Добавить задачу</button>
+            </div>
 
-               
-                <div class="tasks-type">
+            <div class="tasks-type">
+                <a href="/api/tasks?login={{.Login}}&filter=all">Все</a>
+                <a href="/api/tasks?login={{.Login}}&filter=active">Активные</a>
+                <a href="/api/tasks?login={{.Login}}&filter=done">Выполненные</a>
+            </div>
 
-                    <form action="/api/tasks" method="get">
-                        <input type="hidden" name="login" value="{{$.Login}}">
+            {{range .Tasks}}
+                <div class="task {{if .Done}}done{{end}}">
+                    <form action="/api/tasks/{{.ID}}/done" method="post">
                         <input type="hidden" name="filter" value="{{$.Filter}}">
-                        <a href="/api/tasks?login={{.Login}}&filter=all">Все</a>
-                        <a href="/api/tasks?login={{.Login}}&filter=active">Активные</a>
-                        <a href="/api/tasks?login={{.Login}}&filter=done">Выполненные</a>
-                        
+                        <input type="hidden" name="login" value="{{$.Login}}">
+                        <input type="checkbox" name="done" class="checkbox" {{if .Done}}checked{{end}}>
                     </form>
-                </div>
 
-                {{range .Tasks}}
-                    <div class="task {{if .Done}}done{{end}}">
-                        <form action="/api/tasks/{{.ID}}/done" method="post">
+                    <span class="task-title">{{.Title}}</span>
+
+                    <div class="utils-tasks-box">
+                        <form action="/api/tasks/{{.ID}}/redact" method="post" class="redact-form">
                             <input type="hidden" name="filter" value="{{$.Filter}}">
                             <input type="hidden" name="login" value="{{$.Login}}">
-                            <input type="checkbox" name="done" id="" class="checkbox" {{if .Done}}checked{{end}}  onchange="this.form.submit()">
-                        </form>
-                    <span class="task-title">{{.Title}}</span>
-                    <div class="utils-tasks-box">
-
-                     <form action="/api/tasks/{{.ID}}/star" method="post" class="important-form">
-                        <input type="hidden" name="filter" value="{{$.Filter}}">
-                        <input type="hidden" name="login" value="{{$.Login}}">
-                          <button type="submit" class="star"><i data-lucide="star"></i></button>
-                       </form> 
-                    <form action="/api/tasks/{{.ID}}/delete" method="post" class="delete-form">
-                        <input type="hidden" name="filter" value="{{$.Filter}}">
-                        <input type="hidden" name="login" value="{{$.Login}}">
-                            <button class="trash"><i data-lucide="trash"></i></button>
-                       
+                            <button type="button" class="redact" data-id="{{.ID}}" data-title="{{.Title}}" data-important="{{.Important}}">
+                                <i data-lucide="square-pen"></i>
+                            </button>
                         </form>
 
-                    </div>
-                       </div>
+                        <form action="/api/tasks/{{.ID}}/star" method="post" class="important-form">
+                            <input type="hidden" name="filter" value="{{$.Filter}}">
+                            <input type="hidden" name="login" value="{{$.Login}}">
+                            <button type="submit" class="star {{if .Important}}active{{end}}">
+                                <i data-lucide="star"></i>
+                            </button>
+                        </form>
 
-                            <!-- <button type="button" class="redact"><i data-lucide="square-pen"></i></button> -->
-                          
-                            
-                        
-
-                        
-
-
-
-                    </div>
-                    
-                {{end}}
-
-            </main>
-
-        </div>
-        <dialog class="modal" id="task-modal" aria-labelledby="modal-title">
-            <form action="/api/tasks" method="post">
-                <input type="hidden" name="login" value="{{.Login}}">
-                <input type="hidden" name="filter" value="{{.Filter}}">
-
-                <div class="modal-head">
-                    <h2 id="modal-title">Новая задача</h2>
-                    <button type="button" class="close" id="close-modal" aria-label="Закрыть окно">
-                        <i data-lucide="x"></i>
-                    </button>
-                </div>
-                <label for="m-title">Название</label>
-                <input type="text" id="m-title" name="title" placeholder="Что нужно сделать?" required>
-
-                <label for="m-desc">Описание</label>
-                <textarea name="description" id="m-desc" placeholder="Подробности (необязательно)"></textarea>
-
-                <label for="m-list">Список</label>
-                <select name="list" id="m-list">
-                    <option>Учеба</option>
-                    <option>Проект</option>
-                    <option>Дом</option>
-                </select>
-
-                <div class="modal-row">
-                    <div>
-                        <label for="m-date">Срок</label>
-                        <input type="date" name="date" id="m-date">
+                        <form action="/api/tasks/{{.ID}}/delete" method="post" class="delete-form">
+                            <input type="hidden" name="filter" value="{{$.Filter}}">
+                            <input type="hidden" name="login" value="{{$.Login}}">
+                            <button type="submit" class="trash">
+                                <i data-lucide="trash"></i>
+                            </button>
+                        </form>
                     </div>
                 </div>
-                <label class="important">
-                    <input type="checkbox" name="important"> Отметить как важную
-                </label>
+            {{end}}
+        </main>
+    </div>
 
-                <div class="modal-buttons">
-                    <button type="button" class="cancel" id="cancel-modal">Отмена</button>
-                    <button type="submit" class="add2">Добавить задачу</button>
+    <dialog class="modal" id="task-modal" aria-labelledby="modal-title">
+        <form action="/api/tasks" method="post" id="task-form">
+            <input type="hidden" name="login" value="{{.Login}}">
+            <input type="hidden" name="filter" value="{{.Filter}}">
+
+            <div class="modal-head">
+                <h2 id="modal-title">Новая задача</h2>
+                <button type="button" class="close" id="close-modal" aria-label="Закрыть окно">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <label for="m-title">Название</label>
+            <input type="text" id="m-title" name="title" placeholder="Что нужно сделать?" required>
+
+            <label for="m-desc">Описание</label>
+            <textarea name="description" id="m-desc" placeholder="Подробности (необязательно)"></textarea>
+
+            <label for="m-list">Список</label>
+            <select name="list" id="m-list">
+                <option>Учеба</option>
+                <option>Проект</option>
+                <option>Дом</option>
+            </select>
+
+            <div class="modal-row">
+                <div>
+                    <label for="m-date">Срок</label>
+                    <input type="date" name="date" id="m-date">
                 </div>
-            </form>
-        </dialog>
+            </div>
 
+            <label class="important">
+                <input type="checkbox" name="important" id="m-important"> Отметить как важную
+            </label>
+
+            <div class="modal-buttons">
+                <button type="button" class="cancel" id="cancel-modal">Отмена</button>
+                <button type="submit" class="add2" id="m-submit">Добавить задачу</button>
+            </div>
+        </form>
+    </dialog>
 
     <script src="https://unpkg.com/lucide@1.40.0"></script>
-    <script>
-    lucide.createIcons();
-    
-
-    // какой фильтр сейчас в адресе (если никакого, считаем all)
-    const current = new URLSearchParams(location.search).get('filter') || 'all';
-
-    // проходим по трём кнопкам
-    document.querySelectorAll('.tasks-type a').forEach(function (link) {
-        const filter = new URL(link.href).searchParams.get('filter');
-
-        if (filter === current) {
-            link.classList.add('active');
-        }
-    });
-    const modal = document.getElementById('task-modal');
-
-document.getElementById('open-modal').addEventListener('click', function () {
-    modal.showModal();
-});
-document.getElementById('close-modal').addEventListener('click', function () {
-    modal.close();
-});
-document.getElementById('cancel-modal').addEventListener('click', function () {
-    modal.close();
-});
-</script>
+    <script src="/js/app.js"></script>
 </body>
 </html>

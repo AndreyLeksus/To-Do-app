@@ -223,7 +223,16 @@ li a.activ{
   color: #8a8a96;              /* серый текст */
 }
 
-.star.active svg {
+.utils-tasks-box{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+.utils-tasks-box form{
+    margin: 0;
+}
+.star.active svg{
     fill: #f5b301;
     stroke: #f5b301;
 }
